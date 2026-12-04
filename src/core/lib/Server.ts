@@ -146,11 +146,11 @@ export class Server {
             router.use(classMiddleware);
         }
 
-        // Add paths/functions to router-object
-        let members: any = Object.getOwnPropertyNames(controller);
-        members = members.concat(Object.getOwnPropertyNames(prototype));
-        members.forEach((member: any) => {
-            const methodMetadata: IMethodMetadata | undefined = Reflect.getOwnMetadata(member, prototype);
+        // Add paths/functions to router-object (walk prototype chain so subclass
+        // controllers inherit undecorated parent endpoints — see #91)
+        const members: string[] = this.getMembers(controller, prototype);
+        members.forEach((member: string) => {
+            const methodMetadata: IMethodMetadata | undefined = this.getMethodMetadata(prototype, member);
             if (methodMetadata) {
                 const { httpRoutes, middlewares, errorMiddlewares, wrapper }: IMethodMetadata = methodMetadata;
                 let callBack: (...args: any[]) => any = (...args: any[]): any => {
@@ -199,5 +199,46 @@ export class Server {
             basePath,
             router,
         };
+    }
+
+
+    /**
+     * Collect own + inherited member names so routes declared on a parent
+     * controller are still registered for subclasses.
+     */
+    private getMembers(controller: Controller, prototype: object): string[] {
+        const members: Set<string> = new Set<string>();
+        Object.getOwnPropertyNames(controller).forEach((member: string) => {
+            if (member !== 'constructor') {
+                members.add(member);
+            }
+        });
+
+        let current: object | null = prototype;
+        while (current && current !== Object.prototype) {
+            Object.getOwnPropertyNames(current).forEach((member: string) => {
+                if (member !== 'constructor') {
+                    members.add(member);
+                }
+            });
+            current = Object.getPrototypeOf(current);
+        }
+        return Array.from(members);
+    }
+
+
+    /**
+     * Resolve method metadata from the prototype chain (child wins over parent).
+     */
+    private getMethodMetadata(prototype: object, member: string): IMethodMetadata | undefined {
+        let current: object | null = prototype;
+        while (current && current !== Object.prototype) {
+            const metadata: IMethodMetadata | undefined = Reflect.getOwnMetadata(member, current);
+            if (metadata) {
+                return metadata;
+            }
+            current = Object.getPrototypeOf(current);
+        }
+        return undefined;
     }
 }

@@ -5,6 +5,7 @@ export * from './ClassMiddlewareControllers';
 export * from './ClassOptionsControllers';
 export * from './ClassWrapperControllers';
 export * from './HeadController';
+export * from './InheritanceControllers';
 export * from './MethodMiddlewareController';
 export * from './MethodErrorMiddlewareControllers';
 export * from './MethodWrapperController';

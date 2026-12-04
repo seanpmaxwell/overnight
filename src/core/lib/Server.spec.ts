@@ -3,7 +3,14 @@ import * as http from 'http';
 import 'mocha';
 import * as sinon from 'sinon';
 
-import {AllHttpVerbsController, RegExpController, SimpleController} from '../test/lib/controllers';
+import {
+    AllHttpVerbsController,
+    InheritanceChildController,
+    InheritanceParentController,
+    LeadingSlashController,
+    RegExpController,
+    SimpleController,
+} from '../test/lib/controllers';
 import {port} from '../test/lib/helpers';
 import TestingServer from '../test/lib/TestingServer';
 import {NextFunction, Request, RequestHandler, Response} from 'express';
@@ -92,6 +99,21 @@ describe('Server', () => {
             await Promise.all([
                 GlobalMiddlewareController.validateGlobalMiddleware(),
             ]);
+        });
+
+        it('should register inherited parent routes on subclass controllers', async () => {
+            app.addControllers([
+                new InheritanceParentController(),
+                new InheritanceChildController(),
+            ]);
+            server = app.start(port);
+            await InheritanceChildController.validateAll();
+        });
+
+        it('should normalize leading slashes on controller and route paths', async () => {
+            app.addControllers(new LeadingSlashController());
+            server = app.start(port);
+            await LeadingSlashController.validateAll();
         });
 
         afterEach(() => {

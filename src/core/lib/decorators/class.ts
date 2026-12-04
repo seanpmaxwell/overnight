@@ -10,7 +10,9 @@ import {classMetadataKey, Controller, IClassMetadata} from './types';
 
 export function Controller(path: string): ClassDecorator {
     return <TFunction extends Function>(target: TFunction): void => {
-        addBasePathToClassMetadata(target.prototype, '/' + path);
+        // Avoid "//api" when callers already pass a leading slash
+        const basePath: string = path.charAt(0) === '/' ? path : '/' + path;
+        addBasePathToClassMetadata(target.prototype, basePath);
     };
 }
 
